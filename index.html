@@ -709,6 +709,22 @@
       }
     }
 
+	      async function moveTaskToColumn(taskId, targetColId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.columnId === targetColId) return;
+      const oldColId = task.columnId;
+      task.columnId = targetColId;
+      saveState();
+      renderBoard();
+      try {
+        await handleStatusChangeInTodoist(task, oldColId, targetColId);
+      } catch (err) {
+        console.error(err);
+        setSyncBadge('Todoist: błąd aktualizacji', 'error');
+      }
+    }
+
+
     function renderBoard() {
       const board = document.getElementById('board');
       board.innerHTML = '';
@@ -820,6 +836,8 @@
 
           card.querySelectorAll('[data-move-to]').forEach(btn => {
             btn.addEventListener('click', () => moveTaskToColumn(task.id, btn.dataset.moveTo));
+			card.querySelector('[data-edit-task]').addEventListener('click', () => openEditModal(task));
+
           });
 
           card.querySelector('[data-del-task]').addEventListener('click', async () => {
