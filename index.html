@@ -1,0 +1,929 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moja Tablica Zadań + Todoist</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --card: #334155;
+      --card-hover: #3f4f66;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --border: #475569;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 14px 24px;
+      background-color: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+      background: rgba(148, 163, 184, 0.15);
+      color: var(--muted);
+    }
+
+    .badge.connected {
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+    }
+
+    .badge.error {
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input, select, button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    button.primary {
+      background-color: var(--accent);
+      color: #0f172a;
+      border-color: transparent;
+    }
+
+    button.primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    button.ghost {
+      background: transparent;
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    button.ghost:hover {
+      color: var(--text);
+      border-color: var(--text);
+    }
+
+    button.danger {
+      background: rgba(244, 63, 94, 0.15);
+      border-color: rgba(244, 63, 94, 0.4);
+      color: #fda4af;
+    }
+
+    .board {
+      display: flex;
+      gap: 16px;
+      padding: 24px;
+      overflow-x: auto;
+      flex: 1;
+      align-items: flex-start;
+    }
+
+    .column {
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 320px;
+      min-width: 320px;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 130px);
+    }
+
+    .column.is-last {
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+
+    .column.drag-over {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.3);
+    }
+
+    .column-header {
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid rgba(71, 85, 105, 0.5);
+    }
+
+    .column-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .done-pill {
+      font-size: 0.65rem;
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.15);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+
+    .count {
+      font-size: 0.75rem;
+      background-color: var(--bg);
+      color: var(--muted);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .col-actions button {
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+    }
+
+    .col-actions button:hover {
+      color: var(--danger);
+    }
+
+    .task-list {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      min-height: 80px;
+    }
+
+    .task-card {
+      background-color: var(--card);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 12px;
+      cursor: grab;
+      transition: background-color 0.15s, border-color 0.15s;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-card:hover {
+      background-color: var(--card-hover);
+      border-color: var(--border);
+    }
+
+    .task-card:active {
+      cursor: grabbing;
+    }
+
+    .task-title {
+      font-size: 0.95rem;
+      line-height: 1.4;
+      word-break: break-word;
+    }
+
+    .task-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .due-date {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.5);
+    }
+
+    .due-date.overdue {
+      color: #fecdd3;
+      background: rgba(244, 63, 94, 0.25);
+    }
+
+    .due-date.today {
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.25);
+    }
+
+    .sync-tag {
+      font-size: 0.68rem;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(220, 76, 62, 0.2);
+      color: #fca5a5;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .task-actions button {
+      padding: 2px 6px;
+      font-size: 0.75rem;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .task-actions button:hover {
+      color: var(--text);
+    }
+
+    .task-actions button.del:hover {
+      color: var(--danger);
+    }
+
+    .add-column-card {
+      min-width: 280px;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Modale */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal h2 {
+      font-size: 1.1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <h1>📋 Moja Tablica</h1>
+      <span class="badge" id="sync-status">Todoist: niepołączono</span>
+    </div>
+
+    <div class="controls">
+      <form class="controls" id="add-task-form">
+        <input type="text" id="task-title" placeholder="Nowe zadanie..." required style="min-width: 200px;" />
+        <input type="date" id="task-due" title="Termin wykonania (opcjonalnie)" />
+        <select id="task-status" title="Status początkowy"></select>
+        <button type="submit" class="primary">+ Dodaj</button>
+      </form>
+      <button type="button" class="ghost" id="btn-sync" title="Synchronizuj teraz z Todoist">↻ Sync</button>
+      <button type="button" class="ghost" id="btn-settings" title="Ustawienia Todoist">⚙️ Todoist</button>
+    </div>
+  </header>
+
+  <main class="board" id="board"></main>
+
+  <!-- Modal edycji zadania -->
+  <div class="modal-backdrop" id="edit-modal">
+    <div class="modal">
+      <h2>Edytuj zadanie</h2>
+      <form id="edit-task-form" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="edit-id" />
+        <div class="field">
+          <label for="edit-title">Tytuł zadania</label>
+          <input type="text" id="edit-title" required />
+        </div>
+        <div class="field">
+          <label for="edit-due">Termin (due date)</label>
+          <input type="date" id="edit-due" />
+        </div>
+        <div class="field">
+          <label for="edit-status">Status (kolumna)</label>
+          <select id="edit-status"></select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="ghost" id="edit-cancel">Anuluj</button>
+          <button type="submit" class="primary">Zapisz zmiany</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal ustawień Todoist -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <h2>Integracja z Todoist</h2>
+      <p class="hint">
+        Wklej swój API Token z Todoist: <strong>Ustawienia → Integracje → Dla programistów → Token API</strong>.
+        Token zapisuje się lokalnie tylko w Twojej przeglądarce.
+      </p>
+      <div class="field">
+        <label for="todoist-token">Todoist API Token</label>
+        <input type="password" id="todoist-token" placeholder="np. 0123456789abcdef..." />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="danger" id="settings-disconnect" style="margin-right:auto;">Odłącz</button>
+        <button type="button" class="ghost" id="settings-cancel">Zamknij</button>
+        <button type="button" class="primary" id="settings-save">Zapisz i synchronizuj</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'moja_tablica_v2';
+    const TOKEN_KEY = 'todoist_api_token';
+    const TODOIST_API = 'https://api.todoist.com/api/v1';
+
+    const defaultState = {
+      columns: [
+        { id: 'todo', title: 'Do zrobienia' },
+        { id: 'doing', title: 'W trakcie' },
+        { id: 'done', title: 'Zamknięte' }
+      ],
+      tasks: [
+        {
+          id: 'local_1',
+          todoistId: null,
+          title: 'Kliknij "⚙️ Todoist" i wklej API Token, aby połączyć konto',
+          dueDate: new Date().toISOString().split('T')[0],
+          columnId: 'todo'
+        }
+      ]
+    };
+
+    let state = loadState();
+    let draggedTaskId = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {
+        console.error('Błąd odczytu localStorage', e);
+      }
+      return JSON.parse(JSON.stringify(defaultState));
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getToken() {
+      return localStorage.getItem(TOKEN_KEY) || '';
+    }
+
+    function getLastColumnId() {
+      return state.columns[state.columns.length - 1]?.id;
+    }
+
+    function isLastColumn(columnId) {
+      return columnId === getLastColumnId();
+    }
+
+    function setSyncBadge(text, type = '') {
+      const el = document.getElementById('sync-status');
+      el.textContent = text;
+      el.className = 'badge' + (type ? ' ' + type : '');
+    }
+
+    // --- TODOIST API ---
+    async function todoistRequest(path, options = {}) {
+      const token = getToken();
+      if (!token) return null;
+
+      const res = await fetch(`${TODOIST_API}${path}`, {
+        ...options,
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+          ...(options.headers || {})
+        }
+      });
+
+      if (!res.ok) {
+        throw new Error(`Todoist API error: ${res.status}`);
+      }
+      if (res.status === 204) return null;
+      return res.json();
+    }
+
+    async function syncFromTodoist() {
+      const token = getToken();
+      if (!token) {
+        setSyncBadge('Todoist: niepołączono');
+        return;
+      }
+
+      setSyncBadge('Todoist: synchronizacja...');
+      try {
+        const data = await todoistRequest('/tasks');
+	const remoteTasks = Array.isArray(data) ? data : (data?.results || []);
+        const remoteIds = new Set(remoteTasks.map(t => t.id));
+        const firstColId = state.columns[0].id;
+        const lastColId = getLastColumnId();
+
+        // Aktualizuj istniejące lub dodaj nowe z Todoist
+        remoteTasks.forEach(rt => {
+          const existing = state.tasks.find(t => t.todoistId === rt.id);
+          const due = rt.due?.date || '';
+          if (existing) {
+            existing.title = rt.content;
+            existing.dueDate = due;
+            // Jeśli zadanie było u nas w ostatniej kolumnie, a w Todoist jest znów otwarte -> przenieś do pierwszej
+            if (isLastColumn(existing.columnId)) {
+              existing.columnId = firstColId;
+            }
+          } else {
+            state.tasks.push({
+              id: 'td_' + rt.id,
+              todoistId: rt.id,
+              title: rt.content,
+              dueDate: due,
+              columnId: firstColId
+            });
+          }
+        });
+
+        // Jeśli zadanie z Todoist zniknęło z aktywnych (zostało zamknięte w Todoist) -> przenieś do ostatniej kolumny
+        state.tasks.forEach(t => {
+          if (t.todoistId && !remoteIds.has(t.todoistId) && !isLastColumn(t.columnId)) {
+            t.columnId = lastColId;
+          }
+        });
+
+        saveState();
+        renderBoard();
+        const time = new Date().toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
+        setSyncBadge(`Todoist: połączono (${time})`, 'connected');
+      } catch (err) {
+        console.error(err);
+        setSyncBadge('Todoist: błąd połączenia / tokenu', 'error');
+      }
+    }
+
+    async function createTaskInTodoist(task) {
+      if (!getToken()) return;
+      const body = { content: task.title };
+      if (task.dueDate) body.due_date = task.dueDate;
+
+      const created = await todoistRequest('/tasks', {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+      if (created?.id) {
+        task.todoistId = created.id;
+        // Jeśli utworzone od razu w ostatniej kolumnie -> zamknij w Todoist
+        if (isLastColumn(task.columnId)) {
+          await todoistRequest(`/tasks/${created.id}/close`, { method: 'POST' });
+        }
+        saveState();
+        renderBoard();
+      }
+    }
+
+    async function updateTaskInTodoist(task) {
+      if (!getToken() || !task.todoistId) return;
+      const body = { content: task.title };
+      if (task.dueDate) {
+        body.due_date = task.dueDate;
+      } else {
+        body.due_string = 'no date';
+      }
+      await todoistRequest(`/tasks/${task.todoistId}`, {
+        method: 'POST',
+        body: JSON.stringify(body)
+      });
+    }
+
+    async function handleStatusChangeInTodoist(task, oldColId, newColId) {
+      if (!getToken() || !task.todoistId) return;
+      const wasDone = isLastColumn(oldColId);
+      const isNowDone = isLastColumn(newColId);
+
+      if (!wasDone && isNowDone) {
+        await todoistRequest(`/tasks/${task.todoistId}/close`, { method: 'POST' });
+      } else if (wasDone && !isNowDone) {
+        await todoistRequest(`/tasks/${task.todoistId}/reopen`, { method: 'POST' });
+      }
+    }
+
+    async function deleteTaskInTodoist(task) {
+      if (!getToken() || !task.todoistId) return;
+      await todoistRequest(`/tasks/${task.todoistId}`, { method: 'DELETE' });
+    }
+
+    // --- RENDEROWANIE ---
+    function formatDueDate(dateStr) {
+      if (!dateStr) return null;
+      const today = new Date().toISOString().split('T')[0];
+      let cls = '';
+      let label = dateStr;
+
+      if (dateStr < today) {
+        cls = 'overdue';
+        label = `Po terminie: ${dateStr}`;
+      } else if (dateStr === today) {
+        cls = 'today';
+        label = `Dzisiaj (${dateStr})`;
+      } else {
+        label = `Termin: ${dateStr}`;
+      }
+      return { label, cls };
+    }
+
+    function fillStatusSelect(selectId, selectedVal) {
+      const select = document.getElementById(selectId);
+      select.innerHTML = '';
+      state.columns.forEach(col => {
+        const opt = document.createElement('option');
+        opt.value = col.id;
+        opt.textContent = col.title;
+        select.appendChild(opt);
+      });
+      if (selectedVal && state.columns.some(c => c.id === selectedVal)) {
+        select.value = selectedVal;
+      }
+    }
+
+    function renderBoard() {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+
+      state.columns.forEach((col, index) => {
+        const isLast = index === state.columns.length - 1;
+        const colTasks = state.tasks.filter(t => t.columnId === col.id);
+
+        const colEl = document.createElement('section');
+        colEl.className = 'column' + (isLast ? ' is-last' : '');
+        colEl.dataset.columnId = col.id;
+
+        colEl.addEventListener('dragover', e => {
+          e.preventDefault();
+          colEl.classList.add('drag-over');
+        });
+        colEl.addEventListener('dragleave', () => {
+          colEl.classList.remove('drag-over');
+        });
+        colEl.addEventListener('drop', async e => {
+          e.preventDefault();
+          colEl.classList.remove('drag-over');
+          if (!draggedTaskId) return;
+          const task = state.tasks.find(t => t.id === draggedTaskId);
+          if (task && task.columnId !== col.id) {
+            const oldColId = task.columnId;
+            task.columnId = col.id;
+            saveState();
+            renderBoard();
+            try {
+              await handleStatusChangeInTodoist(task, oldColId, col.id);
+            } catch (err) {
+              console.error(err);
+              setSyncBadge('Todoist: błąd aktualizacji', 'error');
+            }
+          }
+          draggedTaskId = null;
+        });
+
+        const header = document.createElement('div');
+        header.className = 'column-header';
+        header.innerHTML = `
+          <div class="column-title-wrap">
+            <span>${escapeHtml(col.title)}</span>
+            <span class="count">${colTasks.length}</span>
+            ${isLast ? '<span class="done-pill" title="Przeniesienie tutaj zamyka zadanie w Todoist">Zamyka w Todoist</span>' : ''}
+          </div>
+          <div class="col-actions">
+            ${state.columns.length > 1 ? `<button title="Usuń kolumnę" data-del-col="${col.id}">✕</button>` : ''}
+          </div>
+        `;
+        colEl.appendChild(header);
+
+        const delColBtn = header.querySelector('[data-del-col]');
+        if (delColBtn) {
+          delColBtn.addEventListener('click', () => {
+            if (colTasks.length > 0) {
+              const ok = confirm(`Kolumna "${col.title}" ma ${colTasks.length} zadań. Przenieść je do pierwszej kolumny?`);
+              if (!ok) return;
+              const fallbackCol = state.columns.find(c => c.id !== col.id);
+              state.tasks.forEach(t => {
+                if (t.columnId === col.id) t.columnId = fallbackCol.id;
+              });
+            }
+            state.columns = state.columns.filter(c => c.id !== col.id);
+            saveState();
+            render();
+          });
+        }
+
+        const list = document.createElement('div');
+        list.className = 'task-list';
+
+        colTasks.forEach(task => {
+          const card = document.createElement('article');
+          card.className = 'task-card';
+          card.draggable = true;
+
+          card.addEventListener('dragstart', () => {
+            draggedTaskId = task.id;
+            card.style.opacity = '0.5';
+          });
+          card.addEventListener('dragend', () => {
+            card.style.opacity = '1';
+          });
+          card.addEventListener('dblclick', () => openEditModal(task));
+
+          const dueInfo = formatDueDate(task.dueDate);
+          const dueHtml = dueInfo
+            ? `<span class="due-date ${isLast ? '' : dueInfo.cls}">${escapeHtml(dueInfo.label)}</span>`
+            : '';
+          const syncHtml = task.todoistId ? `<span class="sync-tag">Todoist</span>` : '';
+
+          card.innerHTML = `
+            <div class="task-title">${escapeHtml(task.title)}</div>
+            <div class="task-meta">
+              <div class="meta-left">${dueHtml}${syncHtml}</div>
+              <div class="task-actions">
+                <button title="Edytuj zadanie" data-edit-task="${task.id}">Edytuj</button>
+                <button class="del" title="Usuń zadanie" data-del-task="${task.id}">Usuń</button>
+              </div>
+            </div>
+          `;
+
+          card.querySelector('[data-edit-task]').addEventListener('click', () => openEditModal(task));
+          card.querySelector('[data-del-task]').addEventListener('click', async () => {
+            const msg = task.todoistId
+              ? `Usunąć zadanie "${task.title}" również z Todoist?`
+              : `Usunąć zadanie "${task.title}"?`;
+            if (!confirm(msg)) return;
+            state.tasks = state.tasks.filter(t => t.id !== task.id);
+            saveState();
+            renderBoard();
+            try {
+              await deleteTaskInTodoist(task);
+            } catch (err) {
+              console.error(err);
+              setSyncBadge('Todoist: błąd usuwania', 'error');
+            }
+          });
+
+          list.appendChild(card);
+        });
+
+        colEl.appendChild(list);
+        board.appendChild(colEl);
+      });
+
+      // Nowa kolumna
+      const addCol = document.createElement('div');
+      addCol.className = 'add-column-card';
+      addCol.innerHTML = `
+        <input type="text" id="new-col-name" placeholder="Nowy status (np. Czeka)..." />
+        <button class="ghost" id="add-col-btn">+ Dodaj kolumnę</button>
+      `;
+      addCol.querySelector('#add-col-btn').addEventListener('click', () => {
+        const input = addCol.querySelector('#new-col-name');
+        const name = input.value.trim();
+        if (!name) return;
+        // Nową kolumnę wstawiamy przed ostatnią ("Zamknięte"), żeby ostatnia dalej zamykała w Todoist
+        const newCol = { id: 'col_' + Date.now(), title: name };
+        if (state.columns.length >= 1) {
+          state.columns.splice(state.columns.length - 1, 0, newCol);
+        } else {
+          state.columns.push(newCol);
+        }
+        saveState();
+        render();
+      });
+      board.appendChild(addCol);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      const currentAddStatus = document.getElementById('task-status').value;
+      fillStatusSelect('task-status', currentAddStatus);
+      renderBoard();
+    }
+
+    // --- DODAWANIE ZADANIA ---
+    document.getElementById('add-task-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const titleEl = document.getElementById('task-title');
+      const dueEl = document.getElementById('task-due');
+      const statusEl = document.getElementById('task-status');
+
+      const title = titleEl.value.trim();
+      if (!title) return;
+
+      const task = {
+        id: 't_' + Date.now(),
+        todoistId: null,
+        title,
+        dueDate: dueEl.value,
+        columnId: statusEl.value || state.columns[0].id
+      };
+
+      state.tasks.push(task);
+      titleEl.value = '';
+      dueEl.value = '';
+      saveState();
+      renderBoard();
+
+      try {
+        await createTaskInTodoist(task);
+      } catch (err) {
+        console.error(err);
+        setSyncBadge('Todoist: błąd dodawania', 'error');
+      }
+    });
+
+    // --- EDYCJA ZADANIA ---
+    const editModal = document.getElementById('edit-modal');
+    function openEditModal(task) {
+      document.getElementById('edit-id').value = task.id;
+      document.getElementById('edit-title').value = task.title;
+      document.getElementById('edit-due').value = task.dueDate || '';
+      fillStatusSelect('edit-status', task.columnId);
+      editModal.classList.add('open');
+    }
+
+    document.getElementById('edit-cancel').addEventListener('click', () => {
+      editModal.classList.remove('open');
+    });
+
+    document.getElementById('edit-task-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const id = document.getElementById('edit-id').value;
+      const task = state.tasks.find(t => t.id === id);
+      if (!task) return;
+
+      const oldColId = task.columnId;
+      task.title = document.getElementById('edit-title').value.trim();
+      task.dueDate = document.getElementById('edit-due').value;
+      task.columnId = document.getElementById('edit-status').value;
+
+      saveState();
+      renderBoard();
+      editModal.classList.remove('open');
+
+      try {
+        await updateTaskInTodoist(task);
+        if (oldColId !== task.columnId) {
+          await handleStatusChangeInTodoist(task, oldColId, task.columnId);
+        }
+      } catch (err) {
+        console.error(err);
+        setSyncBadge('Todoist: błąd edycji', 'error');
+      }
+    });
+
+    // --- USTAWIENIA TODOIST ---
+    const settingsModal = document.getElementById('settings-modal');
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      document.getElementById('todoist-token').value = getToken();
+      settingsModal.classList.add('open');
+    });
+    document.getElementById('settings-cancel').addEventListener('click', () => {
+      settingsModal.classList.remove('open');
+    });
+    document.getElementById('settings-save').addEventListener('click', async () => {
+      const token = document.getElementById('todoist-token').value.trim();
+      if (token) {
+        localStorage.setItem(TOKEN_KEY, token);
+      } else {
+        localStorage.removeItem(TOKEN_KEY);
+      }
+      settingsModal.classList.remove('open');
+      await syncFromTodoist();
+    });
+    document.getElementById('settings-disconnect').addEventListener('click', () => {
+      localStorage.removeItem(TOKEN_KEY);
+      document.getElementById('todoist-token').value = '';
+      setSyncBadge('Todoist: niepołączono');
+      settingsModal.classList.remove('open');
+    });
+
+    document.getElementById('btn-sync').addEventListener('click', syncFromTodoist);
+
+    // Start + polling co 30 sekund
+    render();
+    syncFromTodoist();
+    setInterval(syncFromTodoist, 30000);
+  </script>
+</body>
+</html>
