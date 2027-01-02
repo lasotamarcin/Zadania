@@ -783,8 +783,8 @@
 
         colTasks.forEach(task => {
           const card = document.createElement('article');
-          card.className = 'task-card';
-          card.draggable = true;
+        card.className = 'task-card';
+          card.draggable = !window.matchMedia('(pointer: coarse)').matches;
 
           card.addEventListener('dragstart', () => {
             draggedTaskId = task.id;
